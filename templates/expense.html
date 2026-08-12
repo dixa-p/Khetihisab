@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="fw-bold text-success mb-0">{{ season.crop }} Farm Expenses</h1>
+        <p class="text-secondary fs-5">{{ season.season_name }} {{ season.year }} | {{ season.land_area_acres }} Acres in {{ season.state }}</p>
+    </div>
+    <a href="{{ url_for('dashboard.season_dashboard', season_id=season.id) }}" class="btn btn-outline-secondary">Return to Dashboard</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card p-3 shadow-sm bg-white border-start border-4 border-success">
+            <span class="text-secondary fs-6">Total Spent So Far</span>
+            <h2 class="display-6 fw-bold text-dark mb-1">₹{{ "{:,.0f}".format(total_spent) }}</h2>
+            <span class="status-badge status-{{ overall_indicator.status }} d-inline-block mt-2">{{ overall_indicator.badge }}</span>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3 shadow-sm bg-white border-start border-4 border-info">
+            <span class="text-secondary fs-6">Authoritative Total A1 Budget</span>
+            <h2 class="display-6 fw-bold text-secondary mb-1">₹{{ "{:,.0f}".format(a1_total_budget) }}</h2>
+            <p class="text-muted small mb-0 mt-2">{{ overall_indicator.message }}</p>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-5 mb-4">
+        <div class="hero-card p-4 shadow-sm">
+            <h3 class="fw-bold text-success mb-3">+ Record Farm Spending</h3>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Spending Category</label>
+                    <select name="category" class="form-select form-select-lg" required>
+                        <option value="" disabled selected>-- Select Category --</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Farming Phase</label>
+                    <select name="phase" class="form-select form-select-lg" required>
+                        <option value="" disabled selected>-- Select Phase --</option>
+                        {% for ph in phases %}
+                        <option value="{{ ph }}">{{ ph }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Amount Spent (in ₹)</label>
+                    <input type="number" step="1" min="1" name="amount" class="form-control form-control-lg" placeholder="e.g. 2500" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Date</label>
+                    <input type="date" name="date" class="form-control form-control-lg" required>
+                </div>
+                <div class="mb-3 form-check">
+                    <input type="checkbox" name="unusual" class="form-check-input" id="unusualCheck">
+                    <label class="form-check-label fw-bold text-danger" for="unusualCheck">Mark as unexpected / unusual expense</label>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Notes (Optional)</label>
+                    <input type="text" name="notes" class="form-control" placeholder="e.g. Purchased extra seeds due to rain damage">
+                </div>
+                <button type="submit" class="btn btn-success btn-lg w-100 fw-bold shadow-sm">Save Expense</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        {% if category_comparisons %}
+        <h3 class="fw-bold mb-3">Category Spending vs Government Baseline</h3>
+        <div class="list-group shadow-sm mb-4">
+            {% for item in category_comparisons %}
+            <div class="list-group-item p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">{{ item.category }}</h5>
+                    {% if item.has_gov_est %}
+                    <span class="status-badge status-{{ item.indicator.status }}">{{ item.indicator.badge }}</span>
+                    {% endif %}
+                </div>
+                <div class="mt-2 fs-6">
+                    Spent: <strong>₹{{ "{:,.0f}".format(item.spent) }}</strong>
+                    {% if item.has_gov_est %}
+                    | Expected: <span class="text-secondary">₹{{ "{:,.0f}".format(item.gov_est) }}</span>
+                    {% else %}
+                    <span class="text-muted ms-2">(No government category estimate is available for comparison.)</span>
+                    {% endif %}
+                </div>
+                {% if item.has_gov_est and item.spent > 0 %}
+                <p class="small text-secondary mb-0 mt-1">
+                    {% if item.diff > 0 %}
+                    You have spent about ₹{{ "{:,.0f}".format(item.diff) }} more than the initial estimate for {{ item.category }}.
+                    {% elif item.diff < 0 %}
+                    You are ₹{{ "{:,.0f}".format(item.diff | abs) }} below the initial estimate for {{ item.category }}.
+                    {% else %}
+                    You are exactly on budget for {{ item.category }}.
+                    {% endif %}
+                </p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <h3 class="fw-bold mb-3">Recorded Expenses History</h3>
+        {% if expenses %}
+        <div class="table-responsive bg-white rounded shadow-sm p-2">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Phase</th>
+                        <th>Amount</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exp in expenses %}
+                    <tr>
+                        <td>{{ exp.date }}</td>
+                        <td>
+                            <strong>{{ exp.category }}</strong>
+                            {% if exp.unusual %}<br><span class="badge bg-danger">Unusual</span>{% endif %}
+                            {% if exp.notes %}<br><small class="text-muted">{{ exp.notes }}</small>{% endif %}
+                        </td>
+                        <td>{{ exp.phase }}</td>
+                        <td class="fw-bold text-dark">₹{{ "{:,.0f}".format(exp.amount) }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('expense.delete_expense', expense_id=exp.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">No expenses recorded yet for this season. Use the form on the left to add your spending.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

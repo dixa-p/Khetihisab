@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-9 text-center">
+        <div class="hero-card p-5 my-3 shadow-sm">
+            <h1 class="display-4 fw-bold text-success mb-3">Farm Expense Tracker</h1>
+            <p class="lead text-secondary mb-4">
+                Control your farm spending in simple language. Track crop costs without complex formulas or financial jargon.
+            </p>
+            <div class="d-grid gap-2 col-md-8 mx-auto">
+                <a href="{{ url_for('farm.new_farmer') }}" class="btn btn-success btn-lg shadow-sm fw-bold py-3">
+                    Set up my farm
+                </a>
+            </div>
+        </div>
+
+        {% if farmers %}
+        <div class="text-start mt-5">
+            <h3 class="h4 fw-bold mb-3 text-secondary">Saved Farmer Profiles</h3>
+            <div class="list-group shadow-sm">
+                {% for farmer in farmers %}
+                <div class="list-group-item d-flex justify-content-between align-items-center p-3">
+                    <div>
+                        <h5 class="fw-bold mb-1 text-dark">{{ farmer.name }}</h5>
+                        <p class="mb-0 text-secondary small">State: {{ farmer.state }}</p>
+                    </div>
+                    <div>
+                        {% if farmer.seasons %}
+                        <a href="{{ url_for('dashboard.season_dashboard', season_id=farmer.seasons[-1].id) }}" class="btn btn-outline-success me-1">
+                            Current Dashboard
+                        </a>
+                        {% endif %}
+                        <a href="{{ url_for('dashboard.farmer_insights', farmer_id=farmer.id) }}" class="btn btn-info text-white me-1">
+                            Insights & ML
+                        </a>
+                        <a href="{{ url_for('farm.setup_season', farmer_id=farmer.id) }}" class="btn btn-sm btn-secondary">
+                            + New Season
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

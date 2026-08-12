@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="fw-bold text-success mb-0">Record Crop Sale / Income</h1>
+        <p class="text-secondary fs-5">{{ season.crop }} Farm | {{ season.season_name }} {{ season.year }}</p>
+    </div>
+    <a href="{{ url_for('dashboard.season_dashboard', season_id=season.id) }}" class="btn btn-outline-secondary">Return to Dashboard</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-5 mb-4">
+        <div class="hero-card p-4 shadow-sm">
+            <h3 class="fw-bold text-primary mb-3">💰 Record Harvest Earnings</h3>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Crop / Product Sold</label>
+                    <input type="text" name="product" class="form-control form-control-lg" value="{{ season.crop }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Quantity Sold (Optional)</label>
+                    <input type="text" name="quantity" class="form-control form-control-lg" placeholder="e.g. 50 Quintals or 20 Bags">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Amount Received (in ₹)</label>
+                    <input type="number" step="1" min="1" name="amount" class="form-control form-control-lg" placeholder="e.g. 65000" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Sale Date</label>
+                    <input type="date" name="date" class="form-control form-control-lg" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Notes (Optional)</label>
+                    <input type="text" name="notes" class="form-control" placeholder="e.g. Sold at local Mandi">
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold shadow-sm">Save Crop Sale</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card p-4 shadow-sm bg-white border-start border-4 border-primary mb-4">
+            <span class="text-secondary fw-semibold">Total Harvest Income Received</span>
+            <h2 class="display-5 fw-bold text-primary my-1">₹{{ "{:,.0f}".format(total_income) }}</h2>
+        </div>
+
+        <h3 class="fw-bold mb-3">Recorded Sales History</h3>
+        {% if incomes %}
+        <div class="table-responsive bg-white rounded shadow-sm p-2">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Product / Quantity</th>
+                        <th>Amount</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inc in incomes %}
+                    <tr>
+                        <td>{{ inc.date }}</td>
+                        <td>
+                            <strong>{{ inc.product }}</strong>
+                            {% if inc.quantity %}<br><small class="text-muted">Qty: {{ inc.quantity }}</small>{% endif %}
+                            {% if inc.notes %}<br><small class="text-secondary">{{ inc.notes }}</small>{% endif %}
+                        </td>
+                        <td class="fw-bold text-success fs-5">+ ₹{{ "{:,.0f}".format(inc.amount) }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('income.delete_income', income_id=inc.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">No sales recorded yet. Use the form on the left to add earnings when you sell your crop.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

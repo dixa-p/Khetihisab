@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+    <div>
+        <h1 class="fw-bold text-success mb-0">{{ season.crop }} Farm Overview</h1>
+        <p class="text-secondary fs-5 mb-0">{{ season.season_name }} {{ season.year }} | {{ season.land_area_acres }} Acres in {{ season.state }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('expense.list_add_expenses', season_id=season.id) }}" class="btn btn-success btn-lg fw-bold shadow-sm">+ Record Expense</a>
+        <a href="{{ url_for('income.list_add_income', season_id=season.id) }}" class="btn btn-primary btn-lg fw-bold shadow-sm">+ Record Sale</a>
+        <a href="{{ url_for('dashboard.season_summary', season_id=season.id) }}" class="btn btn-outline-dark btn-lg fw-bold">Final Summary →</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-4 shadow-sm bg-white border-start border-4 border-success h-100">
+            <span class="text-secondary fw-semibold">Spent So Far This Season</span>
+            <h2 class="display-6 fw-bold text-dark my-2">₹{{ "{:,.0f}".format(total_spent) }}</h2>
+            <span class="status-badge status-{{ overall_indicator.status }} align-self-start">{{ overall_indicator.badge }}</span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4 shadow-sm bg-white border-start border-4 border-info h-100">
+            <span class="text-secondary fw-semibold">Authoritative Total A1 Budget</span>
+            <h2 class="display-6 fw-bold text-secondary my-2">₹{{ "{:,.0f}".format(a1_total_budget) }}</h2>
+            <p class="text-muted small mb-0">{{ overall_indicator.message }}</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4 shadow-sm bg-white border-start border-4 border-primary h-100">
+            <span class="text-secondary fw-semibold">Remaining Budget Balance</span>
+            <h2 class="display-6 fw-bold {% if remaining_balance >= 0 %}text-primary{% else %}text-danger{% endif %} my-2">
+                ₹{{ "{:,.0f}".format(remaining_balance) }}
+            </h2>
+            <p class="text-secondary small mb-0">You have used <strong>{{ percent_used }}%</strong> of expected baseline.</p>
+        </div>
+    </div>
+</div>
+
+<div class="card p-4 shadow-sm mb-4">
+    <h3 class="fw-bold text-dark mb-3">Spending Comparison Chart</h3>
+    <div style="min-height: 300px; max-height: 400px;">
+        <canvas id="categoryComparisonChart"></canvas>
+    </div>
+</div>
+
+<h3 class="fw-bold text-dark mb-3">Category Spending Breakdown</h3>
+<div class="row g-3 mb-4">
+    {% for cat in category_data %}
+    {% if cat.actual > 0 or cat.has_gov_est %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card p-3 shadow-sm h-100">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 class="fw-bold mb-0">{{ cat.category }}</h5>
+                {% if cat.has_gov_est %}
+                <span class="status-badge status-{{ cat.indicator.status }}">{{ cat.indicator.badge }}</span>
+                {% endif %}
+            </div>
+            <p class="fs-4 fw-bold text-dark mb-1">₹{{ "{:,.0f}".format(cat.actual) }}</p>
+            
+            {% if cat.has_gov_est %}
+            <p class="text-secondary small mb-1">Expected: ₹{{ "{:,.0f}".format(cat.gov_est) }}</p>
+            <p class="text-muted small mb-0">
+                {% if cat.diff > 0 %}
+                Spending is ₹{{ "{:,.0f}".format(cat.diff) }} higher than initial estimate.
+                {% elif cat.diff < 0 %}
+                ₹{{ "{:,.0f}".format(cat.diff | abs) }} within expected estimate.
+                {% else %}
+                Exactly matching initial estimate.
+                {% endif %}
+            </p>
+            {% else %}
+            <p class="text-muted small mb-0">No government category estimate available for comparison.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+
+{% if unusual_expenses_count > 0 %}
+<div class="alert alert-warning d-flex align-items-center rounded-3 p-3 mb-4 fs-6">
+    <span class="fs-4 me-3">⚠️</span>
+    <div>
+        <strong>Unusual Expenses Flagged:</strong> You have recorded {{ unusual_expenses_count }} unusual expense(s) this season.
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const ctx = document.getElementById('categoryComparisonChart').getContext('2d');
+    
+    const labels = {{ chart_labels | tojson }};
+    const actuals = {{ chart_actuals | tojson }};
+    const estimates = {{ chart_estimates | tojson }};
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Government Estimate (₹)',
+                    data: estimates,
+                    backgroundColor: 'rgba(13, 202, 240, 0.65)',
+                    borderColor: 'rgba(13, 202, 240, 1)',
+                    borderWidth: 1.5
+                },
+                {
+                    label: 'Actual Spent (₹)',
+                    data: actuals,
+                    backgroundColor: 'rgba(25, 135, 84, 0.75)',
+                    borderColor: 'rgba(25, 135, 84, 1)',
+                    borderWidth: 1.5
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ₹' + context.parsed.y.toLocaleString();
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) { return '₹' + value.toLocaleString(); }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}
+

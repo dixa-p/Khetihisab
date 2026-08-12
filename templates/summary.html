@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="hero-card p-4 p-md-5 shadow-sm my-3">
+            <span class="badge bg-success-subtle text-success fs-6 px-3 py-2 rounded-pill mb-3 fw-bold">End-of-Season Report</span>
+            <h1 class="fw-bold text-success mb-1">{{ season.crop }} Season Summary</h1>
+            <p class="text-secondary fs-5 mb-4">{{ season.season_name }} {{ season.year }} | {{ season.land_area_acres }} Acres in {{ season.state }}</p>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="p-3 rounded-4 bg-light text-center border">
+                        <span class="text-secondary small fw-semibold">Total Money Received</span>
+                        <h2 class="fw-bold text-success my-1">₹{{ "{:,.0f}".format(total_income) }}</h2>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="p-3 rounded-4 bg-light text-center border">
+                        <span class="text-secondary small fw-semibold">Total Money Spent</span>
+                        <h2 class="fw-bold text-danger my-1">₹{{ "{:,.0f}".format(total_expenses) }}</h2>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="p-3 rounded-4 bg-light text-center border border-2 border-primary">
+                        <span class="text-secondary small fw-semibold">Remaining Money (Profit / Loss)</span>
+                        <h2 class="fw-bold {% if net_remaining >= 0 %}text-primary{% else %}text-danger{% endif %} my-1">
+                            ₹{{ "{:,.0f}".format(net_remaining) }}
+                        </h2>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <h4 class="fw-bold text-dark">Original Baseline Comparison</h4>
+                    <p class="mb-2">Initial Estimated Cost (A1): <strong>₹{{ "{:,.0f}".format(a1_total_budget) }}</strong></p>
+                    <p class="mb-3">Actual Final Spending: <strong>₹{{ "{:,.0f}".format(total_expenses) }}</strong></p>
+
+                    {% if total_expenses <= a1_total_budget %}
+                    <div class="alert alert-success rounded-3 p-3">
+                        👍 <strong>Within Expected Range:</strong> You managed your farm spending within the initial government estimated budget this season.
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning rounded-3 p-3">
+                        ⚠️ <strong>Higher Than Estimated:</strong> You spent ₹{{ "{:,.0f}".format(total_expenses - a1_total_budget) }} more than the initial government benchmark.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <h4 class="fw-bold text-dark">Season Highlights</h4>
+                    <p class="fs-6 mb-2">Unexpected Events Marked: <strong>{{ unusual_count }}</strong></p>
+                    {% if category_summary %}
+                    <p class="fw-semibold mb-2">Spending by Category:</p>
+                    <ul class="list-group list-group-flush">
+                        {% for item in category_summary %}
+                        <li class="list-group-item d-flex justify-content-between px-0 py-1">
+                            <span>{{ item.category }}</span>
+                            <strong>₹{{ "{:,.0f}".format(item.spent) }}</strong>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-between align-items-center mt-5 pt-3 border-top">
+                <a href="{{ url_for('dashboard.season_dashboard', season_id=season.id) }}" class="btn btn-outline-secondary btn-lg">Back to Dashboard</a>
+                <a href="{{ url_for('farm.home') }}" class="btn btn-success btn-lg fw-bold px-4">Done / Return Home</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
